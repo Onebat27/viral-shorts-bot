@@ -1,0 +1,82 @@
+# ============================================================
+# .gitignore — Aura Mindset
+# AUCUN secret, vidéo ou fichier temporaire ne doit être poussé
+# ============================================================
+
+# ── Secrets & Clés API ───────────────────────────────────────
+*_key.txt
+api_key.txt
+OAuth 2.0.txt
+gemini_key.txt
+elevenlabs_key.txt
+fish_api_key.txt
+pexels_key.txt
+.env
+.env.*
+!README.txt
+
+# ── Credentials YouTube (OAuth) ──────────────────────────────
+oauth_client.json
+client_secrets.json
+token.json
+**/token.json
+**/oauth_client.json
+**/client_secrets.json
+
+# ── Base de données locale ───────────────────────────────────
+*.db
+*.sqlite
+*.sqlite3
+dashboard.db
+
+# ── Vidéos générées (trop lourdes pour GitHub) ───────────────
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.webm
+
+# ── Fichiers audio temporaires ───────────────────────────────
+*.mp3
+*.pcm
+*.wav
+voix_off_*.mp3
+tmp_voice_*.mp3
+echantillon_*.mp3
+phonk_*.mp3
+
+# ── Sous-titres temporaires ──────────────────────────────────
+tmp_subs_*.ass
+subtitles*.ass
+
+# ── Python ───────────────────────────────────────────────────
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+*.egg
+.eggs/
+
+# ── Environnements virtuels ──────────────────────────────────
+venv/
+env/
+.venv/
+.env/
+
+# ── Logs ─────────────────────────────────────────────────────
+*.log
+db_logs.txt
+supervisor_logs/
+
+# ── Fichiers système Windows ─────────────────────────────────
+Thumbs.db
+desktop.ini
+*.lnk
+*.bat
+
+# ── Historiques de téléchargement ────────────────────────────
+downloaded_history.json

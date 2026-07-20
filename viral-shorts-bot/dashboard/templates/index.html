@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aura Mindset — Moteur de Publication IA</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        body { background-color: #070b14; color: #f1f5f9; }
+
+        /* Gradient header text */
+        .grad-text { background: linear-gradient(135deg, #60a5fa, #a78bfa, #ec4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .grad-text-2 { background: linear-gradient(135deg, #a78bfa, #60a5fa); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+
+        /* Cards */
+        .card { background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(51, 65, 85, 0.6); border-radius: 16px; backdrop-filter: blur(12px); }
+        .card-glow { box-shadow: 0 0 40px rgba(96, 165, 250, 0.06); }
+
+        /* Pulse animation pour pipelines actifs */
+        @keyframes pulse-ring { 0% { transform: scale(0.8); opacity: 1; } 100% { transform: scale(2); opacity: 0; } }
+        .pulse-dot::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: currentColor; animation: pulse-ring 1.5s ease infinite; }
+        .pulse-dot { position: relative; display: inline-block; }
+
+        /* Logs scroll */
+        .logs-container { max-height: 520px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #334155 transparent; }
+        .logs-container::-webkit-scrollbar { width: 4px; }
+        .logs-container::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+
+        /* Tab active */
+        .tab-active { background: linear-gradient(135deg, #1d4ed8, #7c3aed) !important; color: white !important; }
+        .tab-inactive { background: rgba(15, 23, 42, 0.6) !important; color: #64748b !important; }
+
+        /* Status badge */
+        .badge-exploration { background: rgba(234, 179, 8, 0.15); color: #fbbf24; border: 1px solid rgba(234, 179, 8, 0.3); }
+        .badge-exploitation { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+        .badge-running { background: rgba(59, 130, 246, 0.2); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.4); animation: borderPulse 1.5s ease infinite; }
+
+        @keyframes borderPulse {
+            0%, 100% { border-color: rgba(59, 130, 246, 0.4); box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+            50% { border-color: rgba(59, 130, 246, 0.8); box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1); }
+        }
+
+        /* Spinner */
+        .spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 0.7s linear infinite; display: inline-block; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Log entry appear */
+        @keyframes slideIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+        .log-entry { animation: slideIn 0.3s ease; }
+
+        /* Progress bar */
+        @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+        .shimmer-bar { background: linear-gradient(90deg, #1d4ed8 25%, #3b82f6 50%, #1d4ed8 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; border-radius: 4px; }
+
+        /* Table rows */
+        .pub-row:hover { background: rgba(30, 41, 59, 0.5); }
+    </style>
+</head>
+<body class="p-6 lg:p-8">
+<div class="max-w-screen-2xl mx-auto">
+
+    <!-- HEADER -->
+    <header class="mb-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-6 border-b border-slate-800">
+        <div>
+            <h1 class="text-3xl lg:text-4xl font-black grad-text">Aura Mindset Dashboard</h1>
+            <p class="text-slate-500 mt-1.5 text-sm font-medium tracking-wide">Moteur Autonome d'Apprentissage &amp; Publication</p>
+        </div>
+        <div class="flex items-center gap-4">
+            <!-- Statut Scheduler -->
+            <div id="scheduler-badge" class="flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold
+                {% if scheduler_status == 'actif' %} badge-exploitation {% else %} bg-red-900/30 text-red-400 border border-red-800 {% endif %}">
+                <span class="w-2 h-2 rounded-full {% if scheduler_status == 'actif' %}bg-green-400{% else %}bg-red-400{% endif %}"></span>
+                Scheduler {% if scheduler_status == 'actif' %}Actif{% else %}Inactif{% endif %}
+            </div>
+            <div class="text-right hidden sm:block">
+                <span class="text-xs uppercase tracking-widest text-slate-600 font-bold">Designed by</span>
+                <div class="text-lg font-black grad-text-2">Onel Bat ♠️</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- TABS -->
+    <div class="flex gap-2 mb-8 p-1 bg-slate-900/60 rounded-xl border border-slate-800 w-fit">
+        <button id="tab-btn-pilotage" onclick="switchTab('pilotage')"
+            class="tab-active px-5 py-2.5 text-sm font-bold rounded-lg transition-all duration-200">
+            🕹️ Pilotage Direct
+        </button>
+        <button id="tab-btn-publications" onclick="switchTab('publications')"
+            class="tab-inactive px-5 py-2.5 text-sm font-bold rounded-lg transition-all duration-200">
+            📋 Publications
+        </button>
+        <button id="tab-btn-reports" onclick="switchTab('reports')"
+            class="tab-inactive px-5 py-2.5 text-sm font-bold rounded-lg transition-all duration-200">
+            📊 Statistiques
+        </button>
+    </div>
+
+    <!-- ═══════════════════════════════════════ -->
+    <!-- ONGLET 1 : PILOTAGE DIRECT             -->
+    <!-- ═══════════════════════════════════════ -->
+    <div id="content-pilotage" class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+
+        <!-- Colonne principale -->
+        <div class="xl:col-span-2 space-y-6">
+
+            <!-- Chaînes Actives -->
+            <div class="card card-glow p-6">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-xl font-bold flex items-center gap-2">
+                        <span>📺</span> Vos Chaînes Actives
+                    </h2>
+                    <div id="global-status" class="hidden text-sm font-semibold text-blue-400 flex items-center gap-2">
+                        <span class="spinner"></span>
+                        <span id="global-status-text">Pipeline en cours...</span>
+                    </div>
+                </div>
+
+                {% if channels %}
+                <form id="publish-form" action="/trigger_pipeline" method="POST" onsubmit="onPublish(event)">
+                    <div class="rounded-xl border border-slate-800 overflow-hidden mb-5">
+                        <table class="w-full text-left">
+                            <thead>
+                                <tr class="bg-slate-900/80 text-xs text-slate-500 uppercase tracking-wider border-b border-slate-800">
+                                    <th class="p-4 w-10 text-center">✓</th>
+                                    <th class="p-4">Chaîne</th>
+                                    <th class="p-4 hidden md:table-cell">Niche</th>
+                                    <th class="p-4 text-center">Mode</th>
+                                    <th class="p-4 text-center hidden lg:table-cell">Meilleure Heure</th>
+                                    <th class="p-4 text-center">Voix IA</th>
+                                    <th class="p-4 text-right">Stats</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800/60">
+                            {% for ch in channels %}
+                                <tr id="row-{{ loop.index }}" class="transition-colors hover:bg-slate-800/20"
+                                    data-channel="{{ ch.channel_name }}">
+                                    <td class="p-4 text-center">
+                                        <input type="checkbox" name="channel_names" value="{{ ch.channel_name }}"
+                                            id="cb-{{ loop.index }}"
+                                            class="w-5 h-5 rounded border-slate-600 bg-slate-800 text-blue-500 cursor-pointer accent-blue-500">
+                                    </td>
+                                    <td class="p-4">
+                                        <div class="font-bold text-white">{{ ch.channel_name }}</div>
+                                        <div id="status-{{ ch.channel_name | replace(' ', '-') }}"
+                                             class="text-xs mt-0.5 text-slate-500 hidden">
+                                            <span class="spinner" style="width:10px;height:10px;margin-right:4px;"></span>
+                                            En cours de publication...
+                                        </div>
+                                    </td>
+                                    <td class="p-4 text-slate-400 text-sm hidden md:table-cell">{{ ch.niche }}</td>
+                                    <td class="p-4 text-center">
+                                        <form action="/update_maturity" method="POST" class="inline-block">
+                                            <input type="hidden" name="channel_name" value="{{ ch.channel_name }}">
+                                            <select name="maturity" onchange="this.form.submit()"
+                                                class="text-xs font-bold uppercase tracking-wide rounded-full border px-3 py-1 cursor-pointer outline-none bg-transparent
+                                                {% if ch.maturity == 'exploitation' %} badge-exploitation {% else %} badge-exploration {% endif %}">
+                                                <option value="exploration" {% if ch.maturity == 'exploration' %}selected{% endif %}>EXPLORATION</option>
+                                                <option value="exploitation" {% if ch.maturity == 'exploitation' %}selected{% endif %}>EXPLOITATION</option>
+                                            </select>
+                                        </form>
+                                    </td>
+                                    <td class="p-4 text-center hidden lg:table-cell">
+                                        <div class="flex flex-col items-center gap-1">
+                                            <span class="text-sm font-bold text-blue-300">
+                                                {% if ch.best_post_hour is not none %}
+                                                    {{ '%02d' | format(ch.best_post_hour) }}h00
+                                                {% else %}
+                                                    <span class="text-slate-600">—</span>
+                                                {% endif %}
+                                            </span>
+                                            {% if ch.maturity == 'exploration' %}
+                                            <form action="/analyze_best_time" method="POST" class="inline">
+                                                <input type="hidden" name="channel_name" value="{{ ch.channel_name }}">
+                                                <button type="submit" class="text-xs text-slate-600 hover:text-blue-400 transition-colors underline">
+                                                    Analyser
+                                                </button>
+                                            </form>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                    <td class="p-4 text-center">
+                                        {% if ch.channel_name == 'Aura Mindset' %}
+                                            <span class="text-xs text-slate-600 bg-slate-900 px-3 py-1 rounded-full border border-slate-800">Charon 🔒</span>
+                                        {% else %}
+                                            <form action="/update_voice" method="POST" class="inline-block">
+                                                <input type="hidden" name="channel_name" value="{{ ch.channel_name }}">
+                                                <select name="voice_name" onchange="this.form.submit()"
+                                                    class="bg-slate-900 text-xs font-semibold rounded-full border border-slate-700 focus:border-blue-500 px-3 py-1 cursor-pointer text-blue-300 outline-none">
+                                                    <option value="Charon" {% if ch.voice_name == 'Charon' %}selected{% endif %}>Charon</option>
+                                                    <option value="Puck" {% if ch.voice_name == 'Puck' %}selected{% endif %}>Puck</option>
+                                                    <option value="Fenrir" {% if ch.voice_name == 'Fenrir' %}selected{% endif %}>Fenrir</option>
+                                                </select>
+                                            </form>
+                                        {% endif %}
+                                    </td>
+                                    <td class="p-4 text-right text-sm">
+                                        <span class="text-slate-500">{{ stats[ch.channel_name].total_videos or 0 }}v</span>
+                                        <span class="font-bold text-blue-400 ml-2">{{ stats[ch.channel_name].total_views or 0 }} 👁</span>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Bouton Publier -->
+                    <button type="submit" id="publish-btn"
+                        class="w-full py-4 px-6 rounded-xl font-bold text-lg transition-all duration-200
+                               bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-500 hover:to-violet-500
+                               text-white shadow-lg shadow-blue-900/30 hover:shadow-blue-800/40 flex items-center justify-center gap-3">
+                        <span id="btn-icon">🚀</span>
+                        <span id="btn-text">Créer &amp; Publier sur les chaînes cochées</span>
+                    </button>
+                </form>
+
+                {% else %}
+                <div class="text-center py-12 text-slate-500 bg-slate-900/40 rounded-xl border border-slate-800 border-dashed">
+                    Aucune chaîne configurée.<br>
+                    <span class="text-sm">Ajoutez votre première chaîne ci-dessous.</span>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Info Scheduler -->
+            <div class="card p-5 border-blue-900/30">
+                <h3 class="text-sm font-bold text-slate-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+                    <span>⏰</span> Planning Automatique (Beyond Human &amp; NextMind)
+                </h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {% for ch in channels %}
+                    {% if ch.channel_name != 'Aura Mindset' %}
+                    <div class="bg-slate-900/60 rounded-lg p-4 border border-slate-800">
+                        <div class="font-semibold text-white text-sm mb-1">{{ ch.channel_name }}</div>
+                        {% if ch.best_post_hour is not none %}
+                            <div class="text-slate-400 text-xs">
+                                Pic d'audience : <strong class="text-blue-300">{{ '%02d' | format(ch.best_post_hour) }}h00</strong>
+                            </div>
+                            <div class="text-slate-400 text-xs mt-0.5">
+                                Publication auto à :
+                                <strong class="text-green-300">
+                                    {% set pub_hour = ch.best_post_hour %}
+                                    {% if pub_hour == 0 %}23h30{% else %}{{ '%02d' | format(pub_hour - 1) }}h30{% endif %}
+                                </strong>
+                            </div>
+                        {% else %}
+                            <div class="text-slate-600 text-xs italic">Analyse en attente... (démarre au prochain cycle)</div>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+                </div>
+                <p class="text-xs text-slate-600 mt-3">
+                    🔄 Le système analyse automatiquement les pics d'audience de YouTube et publie 30 min avant. Recalcul chaque lundi.
+                </p>
+            </div>
+
+            <!-- Ajouter une Chaîne -->
+            <div class="card p-6">
+                <h2 class="text-lg font-bold mb-4 flex items-center gap-2">
+                    <span class="text-purple-400">➕</span> Ajouter une Chaîne
+                </h2>
+                <form action="/add_channel" method="POST" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <input type="text" name="channel_name" placeholder="Nom de la chaîne" required
+                        class="bg-slate-900 border border-slate-700 rounded-lg px-4 py-2.5 text-white placeholder-slate-600 focus:border-blue-500 outline-none text-sm">
+                    <input type="text" name="niche" placeholder="Niche (ex: Dark Motivation)" required
+                        class="bg-slate-900 border border-slate-700 rounded-lg px-4 py-2.5 text-white placeholder-slate-600 focus:border-blue-500 outline-none text-sm">
+                    <button type="submit"
+                        class="bg-purple-700 hover:bg-purple-600 text-white font-bold py-2.5 px-4 rounded-lg transition-colors text-sm">
+                        Enregistrer
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Colonne Logs -->
+        <div class="card card-glow p-5 flex flex-col">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-bold flex items-center gap-2">
+                    <span class="text-green-400">📝</span> Logs Système
+                </h2>
+                <div class="flex items-center gap-1.5 text-xs text-slate-600">
+                    <span class="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></span>
+                    Live
+                </div>
+            </div>
+            <div id="logs-container" class="logs-container space-y-2 flex-1">
+                {% for log in logs %}
+                <div class="log-entry bg-slate-900/60 rounded-lg px-3 py-2.5 border-l-4
+                    {% if log.status == 'SUCCESS' %}border-green-500
+                    {% elif log.status == 'ERROR' %}border-red-500
+                    {% else %}border-blue-500{% endif %}">
+                    <div class="flex justify-between items-center mb-0.5">
+                        <span class="text-xs font-bold
+                            {% if log.channel_name == 'SYSTEM' %}text-violet-400
+                            {% else %}text-slate-300{% endif %}">
+                            {{ log.channel_name }}
+                        </span>
+                        <span class="text-xs text-slate-600">{{ log.timestamp[11:16] if log.timestamp else '' }}</span>
+                    </div>
+                    <p class="text-xs text-slate-400 leading-relaxed">{{ log.details or log.action }}</p>
+                </div>
+                {% endfor %}
+                {% if not logs %}
+                <div class="text-center text-slate-600 text-sm py-8 italic">Aucun log pour le moment.</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════ -->
+    <!-- ONGLET 2 : PUBLICATIONS                -->
+    <!-- ═══════════════════════════════════════ -->
+    <div id="content-publications" class="hidden">
+        <div class="card card-glow p-6">
+            <h2 class="text-xl font-bold mb-6 flex items-center gap-2">
+                <span class="text-blue-400">📋</span> Toutes les Publications
+                <span class="ml-2 text-sm font-normal text-slate-500">({{ all_publications | length }} vidéos)</span>
+            </h2>
+            {% if all_publications %}
+            <div class="overflow-x-auto rounded-xl border border-slate-800">
+                <table class="w-full text-left text-sm">
+                    <thead>
+                        <tr class="bg-slate-900/80 text-xs text-slate-500 uppercase tracking-wider border-b border-slate-800">
+                            <th class="px-4 py-3">Chaîne</th>
+                            <th class="px-4 py-3">Titre / Thème</th>
+                            <th class="px-4 py-3 text-center">Hook</th>
+                            <th class="px-4 py-3 text-center">Mode</th>
+                            <th class="px-4 py-3 text-center">Date</th>
+                            <th class="px-4 py-3 text-center">👁 Vues</th>
+                            <th class="px-4 py-3 text-center">♥ Likes</th>
+                            <th class="px-4 py-3 text-center">💬 Comms</th>
+                            <th class="px-4 py-3 text-right">Lien</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-800/40">
+                    {% for pub in all_publications %}
+                        <tr class="pub-row transition-colors">
+                            <td class="px-4 py-3 font-semibold text-white whitespace-nowrap">{{ pub.channel_name }}</td>
+                            <td class="px-4 py-3 text-slate-300 max-w-xs truncate">{{ pub.theme_title or '—' }}</td>
+                            <td class="px-4 py-3 text-center">
+                                <span class="text-xs bg-slate-800 text-slate-400 px-2 py-0.5 rounded-full">{{ pub.hook_type or '—' }}</span>
+                            </td>
+                            <td class="px-4 py-3 text-center">
+                                <span class="text-xs font-bold
+                                    {% if pub.mode_at_publish == 'exploitation' %}text-green-400{% else %}text-yellow-400{% endif %}">
+                                    {{ pub.mode_at_publish | upper if pub.mode_at_publish else '—' }}
+                                </span>
+                            </td>
+                            <td class="px-4 py-3 text-center text-slate-500 text-xs whitespace-nowrap">
+                                {{ pub.published_at[:10] if pub.published_at else '—' }}
+                            </td>
+                            <td class="px-4 py-3 text-center font-bold text-blue-400">{{ pub.views or 0 }}</td>
+                            <td class="px-4 py-3 text-center text-red-400">{{ pub.likes or 0 }}</td>
+                            <td class="px-4 py-3 text-center text-slate-400">{{ pub.comments or 0 }}</td>
+                            <td class="px-4 py-3 text-right">
+                                <a href="https://youtube.com/shorts/{{ pub.video_id }}" target="_blank"
+                                   class="text-blue-500 hover:text-blue-400 text-xs underline whitespace-nowrap">
+                                   Voir ↗
+                                </a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-16 text-slate-600 italic">
+                Aucune publication enregistrée pour le moment.<br>
+                <span class="text-sm">Les vidéos apparaîtront ici après la première publication.</span>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════ -->
+    <!-- ONGLET 3 : STATISTIQUES                -->
+    <!-- ═══════════════════════════════════════ -->
+    <div id="content-reports" class="hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="card p-6">
+                <h2 class="text-lg font-bold mb-4 flex items-center gap-2">
+                    <span class="text-blue-400">📈</span> Courbes de croissance (Vues par vidéo)
+                </h2>
+                <div class="h-72 relative"><canvas id="viewsChart"></canvas></div>
+            </div>
+            <div class="card p-6">
+                <h2 class="text-lg font-bold mb-4 flex items-center gap-2">
+                    <span class="text-purple-400">📊</span> Performance moyenne par Hook
+                </h2>
+                <div class="h-72 relative"><canvas id="hooksChart"></canvas></div>
+            </div>
+        </div>
+
+        <div class="card p-6">
+            <h2 class="text-lg font-bold mb-5 flex items-center gap-2">
+                <span class="text-yellow-400">🏆</span> Top 10 Vidéos
+            </h2>
+            {% if top_videos %}
+            <div class="overflow-x-auto rounded-xl border border-slate-800">
+                <table class="w-full text-left text-sm">
+                    <thead>
+                        <tr class="bg-slate-900/80 text-xs text-slate-500 uppercase tracking-wider border-b border-slate-800">
+                            <th class="px-4 py-3">#</th>
+                            <th class="px-4 py-3">Chaîne</th>
+                            <th class="px-4 py-3">Thème</th>
+                            <th class="px-4 py-3 text-center">Vues</th>
+                            <th class="px-4 py-3 text-center">Likes</th>
+                            <th class="px-4 py-3 text-center">Comms</th>
+                            <th class="px-4 py-3 text-right">Lien</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-800/40">
+                    {% for v in top_videos %}
+                        <tr class="pub-row transition-colors">
+                            <td class="px-4 py-3 text-slate-600 font-bold">{{ loop.index }}</td>
+                            <td class="px-4 py-3 font-semibold text-white">{{ v.channel_name }}</td>
+                            <td class="px-4 py-3 text-slate-300">{{ v.theme_title }}</td>
+                            <td class="px-4 py-3 text-center font-bold text-blue-400">{{ v.views }}</td>
+                            <td class="px-4 py-3 text-center text-red-400">{{ v.likes }}</td>
+                            <td class="px-4 py-3 text-center text-slate-400">{{ v.comments or 0 }}</td>
+                            <td class="px-4 py-3 text-right">
+                                <a href="https://youtube.com/shorts/{{ v.video_id }}" target="_blank"
+                                   class="text-blue-500 hover:text-blue-400 text-xs underline">Voir ↗</a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="text-slate-600 italic text-center py-8">Aucune donnée vidéo enregistrée pour le moment.</p>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+
+<!-- ══════════════════════════════════════════════════ -->
+<!-- JAVASCRIPT : Tabs + Live Logs + Publish Feedback  -->
+<!-- ══════════════════════════════════════════════════ -->
+<script>
+    // ─── Navigation Onglets ───────────────────────────
+    const TABS = ['pilotage', 'publications', 'reports'];
+    function switchTab(id) {
+        TABS.forEach(t => {
+            const btn = document.getElementById('tab-btn-' + t);
+            const content = document.getElementById('content-' + t);
+            if (t === id) {
+                btn.classList.replace('tab-inactive', 'tab-active');
+                content.classList.remove('hidden');
+            } else {
+                btn.classList.replace('tab-active', 'tab-inactive');
+                content.classList.add('hidden');
+            }
+        });
+    }
+
+    // ─── Feedback bouton publier ──────────────────────
+    function onPublish(e) {
+        const checked = document.querySelectorAll('input[name="channel_names"]:checked');
+        if (checked.length === 0) {
+            e.preventDefault();
+            alert("Coche au moins une chaîne avant de publier !");
+            return;
+        }
+
+        const btn = document.getElementById('publish-btn');
+        const icon = document.getElementById('btn-icon');
+        const text = document.getElementById('btn-text');
+
+        btn.disabled = true;
+        btn.classList.remove('from-blue-600', 'to-violet-600');
+        btn.classList.add('from-slate-700', 'to-slate-600', 'cursor-not-allowed');
+        icon.innerHTML = '<span class="spinner"></span>';
+        text.textContent = 'Pipeline lancé — Logs en cours de chargement...';
+
+        // Afficher les indicateurs de statut sur les lignes cochées
+        checked.forEach(cb => {
+            const chName = cb.value.replace(/ /g, '-');
+            const statusEl = document.getElementById('status-' + chName);
+            if (statusEl) statusEl.classList.remove('hidden');
+        });
+
+        document.getElementById('global-status').classList.remove('hidden');
+    }
+
+    // ─── Polling Logs en Temps Réel ──────────────────
+    let lastLogId = {{ logs[0].id if logs else 0 }};
+    let pollInterval = null;
+
+    function formatLog(log) {
+        let borderClass = 'border-blue-500';
+        if (log.status === 'SUCCESS') borderClass = 'border-green-500';
+        if (log.status === 'ERROR') borderClass = 'border-red-500';
+
+        let nameClass = log.channel === 'SYSTEM' ? 'text-violet-400' : 'text-slate-300';
+
+        return `<div class="log-entry bg-slate-900/60 rounded-lg px-3 py-2.5 border-l-4 ${borderClass}">
+            <div class="flex justify-between items-center mb-0.5">
+                <span class="text-xs font-bold ${nameClass}">${log.channel}</span>
+                <span class="text-xs text-slate-600">${log.time}</span>
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed">${log.details || log.action}</p>
+        </div>`;
+    }
+
+    async function pollStatus() {
+        try {
+            const res = await fetch('/api/status');
+            const data = await res.json();
+
+            // Mettre à jour les logs si nouveaux
+            if (data.logs && data.logs.length > 0 && data.logs[0].id !== lastLogId) {
+                lastLogId = data.logs[0].id;
+                const container = document.getElementById('logs-container');
+                container.innerHTML = data.logs.map(formatLog).join('');
+            }
+
+            // Mettre à jour le statut des pipelines en cours
+            const running = data.running_pipelines || [];
+            document.querySelectorAll('tr[data-channel]').forEach(row => {
+                const ch = row.getAttribute('data-channel');
+                const chKey = ch.replace(/ /g, '-');
+                const statusEl = document.getElementById('status-' + chKey);
+                if (statusEl) {
+                    if (running.includes(ch)) {
+                        statusEl.classList.remove('hidden');
+                    } else {
+                        statusEl.classList.add('hidden');
+                    }
+                }
+            });
+
+            // Réactiver le bouton si plus rien ne tourne
+            if (running.length === 0) {
+                const btn = document.getElementById('publish-btn');
+                const icon = document.getElementById('btn-icon');
+                const text = document.getElementById('btn-text');
+                if (btn && btn.disabled) {
+                    btn.disabled = false;
+                    btn.classList.add('from-blue-600', 'to-violet-600');
+                    btn.classList.remove('from-slate-700', 'to-slate-600', 'cursor-not-allowed');
+                    icon.innerHTML = '🚀';
+                    text.textContent = 'Créer & Publier sur les chaînes cochées';
+                    document.getElementById('global-status').classList.add('hidden');
+                }
+            }
+
+            // Mettre à jour le badge scheduler
+            const schedBadge = document.getElementById('scheduler-badge');
+            if (schedBadge) {
+                if (data.scheduler_active) {
+                    schedBadge.className = 'flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold badge-exploitation';
+                    schedBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-green-400"></span>Scheduler Actif';
+                } else {
+                    schedBadge.className = 'flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold bg-red-900/30 text-red-400 border border-red-800';
+                    schedBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-red-400"></span>Scheduler Inactif';
+                }
+            }
+
+        } catch(e) {
+            console.warn('Polling error:', e);
+        }
+    }
+
+    // Démarrer le polling toutes les 3 secondes
+    pollInterval = setInterval(pollStatus, 3000);
+
+    // ─── Chart.js ────────────────────────────────────
+    const chartData = {{ chart_data | tojson }};
+    const hookData  = {{ hook_data  | tojson }};
+    const COLORS = [
+        { border: 'rgba(96, 165, 250, 1)',  bg: 'rgba(96, 165, 250, 0.08)'  },
+        { border: 'rgba(167, 139, 250, 1)', bg: 'rgba(167, 139, 250, 0.08)' },
+        { border: 'rgba(52, 211, 153, 1)',  bg: 'rgba(52, 211, 153, 0.08)'  },
+    ];
+    const chartOptions = {
+        responsive: true, maintainAspectRatio: false,
+        scales: {
+            y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#64748b' }, border: { display: false } },
+            x: { grid: { display: false }, ticks: { color: '#64748b' }, border: { display: false } }
+        },
+        plugins: { legend: { labels: { color: '#94a3b8', font: { weight: '600', size: 12 } } } }
+    };
+
+    // Courbe de croissance
+    const lineDatasets = Object.entries(chartData).map(([name, d], i) => ({
+        label: name, data: d.data,
+        borderColor: COLORS[i % 3].border, backgroundColor: COLORS[i % 3].bg,
+        borderWidth: 2.5, tension: 0.35, fill: true,
+        pointBackgroundColor: COLORS[i % 3].border, pointRadius: 4
+    }));
+    const maxLen = Math.max(...Object.values(chartData).map(d => d.data.length), 1);
+    new Chart(document.getElementById('viewsChart'), {
+        type: 'line',
+        data: { labels: Array.from({length: maxLen}, (_, i) => `V${i+1}`), datasets: lineDatasets },
+        options: chartOptions
+    });
+
+    // Histogramme hooks
+    const hookTypes = ['mystere', 'agressif', 'story', 'philosophie'];
+    const barDatasets = Object.entries(hookData).map(([name, stats], i) => ({
+        label: name,
+        data: hookTypes.map(h => stats[h] || 0),
+        backgroundColor: COLORS[i % 3].border,
+        borderRadius: 6
+    }));
+    new Chart(document.getElementById('hooksChart'), {
+        type: 'bar',
+        data: { labels: ['Mystère', 'Agressif', 'Story', 'Philosophie'], datasets: barDatasets },
+        options: { ...chartOptions, plugins: { ...chartOptions.plugins } }
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+# Aura Analytics Engine — Dépendances Python
+# Installer avec : pip install -r requirements.txt
+
+fastapi>=0.104.0
+uvicorn[standard]>=0.24.0
+pydantic>=2.0.0
+google-api-python-client>=2.100.0
+google-auth-oauthlib>=1.1.0
+google-auth-httplib2>=0.1.1
+pytrends>=4.9.0
+requests>=2.31.0

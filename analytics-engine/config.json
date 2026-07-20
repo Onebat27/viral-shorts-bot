@@ -1,0 +1,52 @@
+{
+  "name": "analytics-engine",
+  "version": "1.0.0",
+  "description": "Moteur d'analyse autonome pour Aura Mindset",
+  "server": {
+    "host": "0.0.0.0",
+    "port": 8100,
+    "debug": true
+  },
+  "data": {
+    "directory": "data/",
+    "export_format": "json"
+  },
+  "modules": {
+    "collector": {
+      "interval_minutes": 60,
+      "channels": [
+        {
+          "name": "Aura Mindset",
+          "niche": "Dark Motivation",
+          "token_path": "../viral-shorts-bot/channels/Aura Mindset/token.json",
+          "channel_id": "UCwNpj0Zw_ACPUzYaBjfznqg"
+        },
+        {
+          "name": "Beyond Human",
+          "niche": "Dark Motivation",
+          "token_path": "../viral-shorts-bot/channels/Beyond Human/token.json",
+          "channel_id": "UC1iLJIOYjnKBPPiicuCE2BQ"
+        },
+        {
+          "name": "NextMind",
+          "niche": "Dark Motivation",
+          "token_path": "../viral-shorts-bot/channels/NextMind/token.json",
+          "channel_id": "UCYqX5jbfEbfoFNSpVQw5pqA"
+        }
+      ]
+    },
+    "trends": {
+      "history_days": 30,
+      "min_confidence": 0.6
+    },
+    "recommender": {
+      "max_results": 10,
+      "model": "weighted_keywords"
+    }
+  },
+  "logging": {
+    "directory": "logs/",
+    "level": "INFO",
+    "max_size_mb": 10
+  }
+}

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aura Analytics — Dashboard</title>
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <header>
+        <h1>📊 Aura Analytics Engine</h1>
+        <nav>
+            <button class="tab active" data-tab="overview">Vue d'ensemble</button>
+            <button class="tab" data-tab="videos">Vidéos</button>
+            <button class="tab" data-tab="trends">Tendances</button>
+            <button class="tab" data-tab="recommendations">Recommandations</button>
+            <button class="tab" data-tab="compare">Comparatif</button>
+        </nav>
+    </header>
+
+    <main>
+        <!-- OVERVIEW -->
+        <section id="tab-overview" class="tab-content active">
+            <h2>Vue d'ensemble</h2>
+            <div id="overview-container" class="cards-container"></div>
+        </section>
+
+        <!-- VIDEOS -->
+        <section id="tab-videos" class="tab-content">
+            <h2>Vidéos par chaîne</h2>
+            <div class="channel-selector">
+                <label for="channel-select">Chaîne :</label>
+                <select id="channel-select"></select>
+            </div>
+            
+            <div id="charts-container" class="charts-grid">
+                <div class="chart-card">
+                    <h3>Évolution des vues (30j)</h3>
+                    <canvas id="viewsTrendChart"></canvas>
+                </div>
+                <div class="chart-card">
+                    <h3>Rétention moyenne</h3>
+                    <canvas id="retentionAreaChart"></canvas>
+                </div>
+                <div class="chart-card">
+                    <h3>Engagement par vidéo</h3>
+                    <canvas id="engagementBarChart"></canvas>
+                </div>
+                <div class="chart-card">
+                    <h3>Heatmap Publication (Heure x Jour)</h3>
+                    <canvas id="heatmapChart"></canvas>
+                </div>
+            </div>
+
+            <div id="videos-container"></div>
+        </section>
+
+        <!-- TRENDS -->
+        <section id="tab-trends" class="tab-content">
+            <h2>Tendances</h2>
+            <div id="trends-container"></div>
+        </section>
+
+        <!-- RECOMMENDATIONS -->
+        <section id="tab-recommendations" class="tab-content">
+            <h2>Recommandations</h2>
+            <div id="recommendations-container"></div>
+        </section>
+
+        <!-- COMPARE -->
+        <section id="tab-compare" class="tab-content">
+            <h2>Comparatif des chaînes</h2>
+            <div id="compare-container"></div>
+        </section>
+    </main>
+
+    <footer>
+        <p>Aura Analytics Engine &copy; 2026</p>
+        <p>Créé par Onel Bat ♠️</p>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-chart-matrix@2/dist/chartjs-chart-matrix.min.js"></script>
+    <script src="/static/app.js?v=2"></script>
+</body>
+</html>
