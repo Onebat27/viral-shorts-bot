@@ -22,7 +22,7 @@ jobs:
 
       - name: Installation des dépendances
         run: |
-          pip install google-genai google-auth-oauthlib google-api-python-client requests psycopg2-binary
+          pip install google-genai google-auth-oauthlib google-api-python-client requests psycopg2-binary yt-dlp
           sudo apt-get install -y ffmpeg
 
       - name: Reconstruire les credentials YouTube
@@ -43,5 +43,13 @@ jobs:
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           YOUTUBE_DATA_API_KEY: ${{ secrets.YOUTUBE_DATA_API_KEY }}
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          SUPABASE_CONNECTION_STRING: ${{ secrets.SUPABASE_CONNECTION_STRING }}
         run: |
-          python viral-shorts-bot/final_pipeline.py
+          CHANNEL="${{ github.event.inputs.channel }}"
+          if [ -n "$CHANNEL" ]; then
+            python viral-shorts-bot/final_pipeline.py "$CHANNEL"
+          else
+            python viral-shorts-bot/final_pipeline.py "Aura Mindset"
+            python viral-shorts-bot/final_pipeline.py "Beyond Human"
+            python viral-shorts-bot/final_pipeline.py "NextMind"
+          fi
