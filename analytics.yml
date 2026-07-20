@@ -1,0 +1,26 @@
+name: Analytics Aura Mindset
+
+on:
+  workflow_dispatch:
+
+jobs:
+  analytics:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout du code
+        uses: actions/checkout@v3
+
+      - name: Configuration de Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.10'
+
+      - name: Installation des dépendances
+        run: |
+          pip install google-api-python-client google-auth-oauthlib
+
+      - name: Lancement de la collecte Analytics
+        env:
+          YOUTUBE_DATA_API_KEY: ${{ secrets.YOUTUBE_DATA_API_KEY }}
+        run: |
+          python YouTube_Stats/get_public_stats.py
